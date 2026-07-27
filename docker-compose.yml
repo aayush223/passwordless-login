@@ -1,0 +1,16 @@
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: otp_auth_postgres
+    environment:
+      POSTGRES_DB: otp_auth_db
+      POSTGRES_USER: otpuser
+      POSTGRES_PASSWORD: otppass
+    ports:
+      - "5433:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+
+volumes:
+  pgdata:
