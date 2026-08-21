@@ -5,8 +5,8 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.mail.SimpleMailMessage;
 import org.springframework.mail.javamail.JavaMailSender;
-import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
+import org.springframework.mail.MailException;
 
 @Service
 @RequiredArgsConstructor
@@ -19,10 +19,9 @@ public class EmailService {
     private String fromEmail;
 
     /**
-     * Sends the OTP email asynchronously so the API response returns instantly
-     * while the SMTP handshake happens in a background thread.
+     * Sends the OTP email before the request succeeds. A delivery failure is propagated so
+     * the surrounding OTP transaction is rolled back instead of leaving an unusable code.
      */
-    @Async
     public void sendOtpEmail(String toEmail, String otp) {
         try {
             SimpleMailMessage message = new SimpleMailMessage();
@@ -37,9 +36,16 @@ public class EmailService {
             );
 
             mailSender.send(message);
-            log.info("OTP email sent successfully to {}", toEmail);
-        } catch (Exception e) {
-            log.error("Failed to send OTP email to {}: {}", toEmail, e.getMessage());
+            log.info("OTP email accepted by the configured mail server");
+        } catch (MailException e) {
+            log.error("OTP email delivery failed", e);
+            throw new EmailDeliveryException("Unable to send the OTP email. Please try again shortly.");
+        }
+    }
+
+    public static class EmailDeliveryException extends RuntimeException {
+        public EmailDeliveryException(String message) {
+            super(message);
         }
     }
 }

@@ -18,11 +18,11 @@ export default function EmailForm({ onOtpSent }) {
     setMessage(null);
 
     try {
-      await sendOtp(email.trim());
+      const response = await sendOtp(email.trim());
       setMessage({ type: 'success', text: 'OTP sent to your email!' });
       // Small delay so the user sees the success message
       setTimeout(() => {
-        onOtpSent(email.trim());
+        onOtpSent(email.trim(), response);
       }, 600);
     } catch (error) {
       setMessage({ type: 'error', text: error.message });

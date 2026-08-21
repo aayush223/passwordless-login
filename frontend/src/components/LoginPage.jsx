@@ -7,9 +7,11 @@ export default function LoginPage({ onLoginSuccess }) {
   const [activeTab, setActiveTab] = useState('otp');
   const [step, setStep] = useState('email'); // 'email' | 'otp'
   const [email, setEmail] = useState('');
+  const [otpTiming, setOtpTiming] = useState(null);
 
-  const handleOtpSent = (submittedEmail) => {
+  const handleOtpSent = (submittedEmail, timing) => {
     setEmail(submittedEmail);
+    setOtpTiming(timing);
     setStep('otp');
   };
 
@@ -55,6 +57,8 @@ export default function LoginPage({ onLoginSuccess }) {
         ) : (
           <OtpForm
             email={email}
+            expiresInSeconds={otpTiming?.expiresInSeconds}
+            resendAvailableInSeconds={otpTiming?.resendAvailableInSeconds}
             onVerified={onLoginSuccess}
             onBack={handleBack}
           />

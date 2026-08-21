@@ -60,7 +60,9 @@ cd backend
 ./mvnw spring-boot:run
 ```
 
-The backend server will run on `http://localhost:8080`.
+Copy `backend/.env.example` to `backend/.env`, or set its variables in your shell before starting the backend. `JWT_SECRET`, `GMAIL_USER`, and `GMAIL_APP_PASSWORD` are required. Never commit the resulting secret file.
+
+The backend server will run on `http://localhost:8081`.
 
 ### 3. Frontend Setup
 
@@ -81,8 +83,10 @@ The frontend application will run on `http://localhost:5173`.
 | Method | Endpoint | Description |
 | :--- | :--- | :--- |
 | `POST` | `/api/auth/send-otp` | Sends a 6-digit verification OTP to specified email |
-| `POST` | `/api/auth/verify-otp` | Validates OTP & returns JWT authentication token |
-| `GET` | `/api/auth/me` | Fetches authenticated user details (Protected) |
+| `POST` | `/api/auth/verify-otp` | Validates OTP and returns a short-lived JWT |
+| `GET` | `/api/auth/me` | Fetches the current user; requires `Authorization: Bearer <token>` |
+
+The frontend keeps the JWT only in memory, so refreshing the page signs the user out. This avoids persisting a credential in browser storage. Configure `CORS_ALLOWED_ORIGINS` to the exact deployed frontend origin (or origins) before deployment, and set `VITE_API_BASE_URL` when the API is not at `http://localhost:8081/api/auth`.
 
 ---
 

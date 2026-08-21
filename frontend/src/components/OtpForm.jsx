@@ -2,32 +2,35 @@ import { useState, useEffect, useRef, useCallback } from 'react';
 import { verifyOtp, sendOtp } from '../services/authService';
 
 const OTP_LENGTH = 6;
-const TIMER_DURATION = 60;
+const DEFAULT_EXPIRY_SECONDS = 60;
+const DEFAULT_RESEND_SECONDS = 30;
 
-export default function OtpForm({ email, onVerified, onBack }) {
+export default function OtpForm({
+  email,
+  expiresInSeconds = DEFAULT_EXPIRY_SECONDS,
+  resendAvailableInSeconds = DEFAULT_RESEND_SECONDS,
+  onVerified,
+  onBack,
+}) {
   const [otpDigits, setOtpDigits] = useState(Array(OTP_LENGTH).fill(''));
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState(null);
-  const [secondsLeft, setSecondsLeft] = useState(TIMER_DURATION);
+  const [secondsLeft, setSecondsLeft] = useState(expiresInSeconds);
+  const [resendSecondsLeft, setResendSecondsLeft] = useState(resendAvailableInSeconds);
   const [isResending, setIsResending] = useState(false);
   const inputRefs = useRef([]);
 
   // Countdown timer
   useEffect(() => {
-    if (secondsLeft <= 0) return;
+    if (secondsLeft <= 0 && resendSecondsLeft <= 0) return;
 
     const interval = setInterval(() => {
-      setSecondsLeft((prev) => {
-        if (prev <= 1) {
-          clearInterval(interval);
-          return 0;
-        }
-        return prev - 1;
-      });
+      setSecondsLeft((prev) => Math.max(0, prev - 1));
+      setResendSecondsLeft((prev) => Math.max(0, prev - 1));
     }, 1000);
 
     return () => clearInterval(interval);
-  }, [secondsLeft]);
+  }, [secondsLeft, resendSecondsLeft]);
 
   // Focus first input on mount
   useEffect(() => {
@@ -108,8 +111,9 @@ export default function OtpForm({ email, onVerified, onBack }) {
     setMessage(null);
 
     try {
-      await sendOtp(email);
-      setSecondsLeft(TIMER_DURATION);
+      const response = await sendOtp(email);
+      setSecondsLeft(response.expiresInSeconds);
+      setResendSecondsLeft(response.resendAvailableInSeconds);
       setOtpDigits(Array(OTP_LENGTH).fill(''));
       setMessage({ type: 'info', text: 'A new OTP has been sent to your email.' });
       inputRefs.current[0]?.focus();
@@ -120,7 +124,7 @@ export default function OtpForm({ email, onVerified, onBack }) {
     }
   };
 
-  const timerPercent = (secondsLeft / TIMER_DURATION) * 100;
+  const timerPercent = (secondsLeft / expiresInSeconds) * 100;
   const isExpiring = secondsLeft <= 10 && secondsLeft > 0;
 
   return (
@@ -186,9 +190,13 @@ export default function OtpForm({ email, onVerified, onBack }) {
         type="button"
         className="resend-link"
         onClick={handleResend}
-        disabled={secondsLeft > 0 || isResending}
+        disabled={resendSecondsLeft > 0 || isResending}
       >
-        {isResending ? 'Sending...' : 'Resend OTP'}
+        {isResending
+          ? 'Sending...'
+          : resendSecondsLeft > 0
+            ? `Resend available in ${resendSecondsLeft}s`
+            : 'Resend OTP'}
       </button>
 
       {/* Back */}

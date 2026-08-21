@@ -1,6 +1,7 @@
 package com.devlogistic.auth.service;
 
 import com.devlogistic.auth.dto.AuthResponse;
+import com.devlogistic.auth.dto.OtpSendResponse;
 import com.devlogistic.auth.entity.OtpVerification;
 import com.devlogistic.auth.entity.User;
 import com.devlogistic.auth.repository.OtpVerificationRepository;
@@ -39,7 +40,7 @@ public class OtpService {
      * Includes spam prevention: rejects requests if an active OTP was created less than 30 seconds ago.
      */
     @Transactional
-    public void generateAndSendOtp(String email) {
+    public OtpSendResponse generateAndSendOtp(String email) {
         String normalizedEmail = email.toLowerCase().trim();
 
         // Spam prevention: check if an active OTP exists and was created recently
@@ -56,8 +57,9 @@ public class OtpService {
             }
         }
 
-        // Delete any existing OTP records for this email
-        otpRepository.deleteByEmail(normalizedEmail);
+        // The pessimistic repository lock serializes replacement of an existing code.
+        existingOtp.ifPresent(otpRepository::delete);
+        otpRepository.flush();
 
         // Generate 6-digit OTP using SecureRandom
         String otp = generateOtp();
@@ -72,12 +74,18 @@ public class OtpService {
         verification.setExpiresAt(LocalDateTime.now().plusSeconds(OTP_EXPIRY_SECONDS));
         verification.setAttempts(0);
 
-        otpRepository.save(verification);
+        // Flush before sending mail so a unique-constraint race cannot send an unusable code.
+        otpRepository.saveAndFlush(verification);
 
-        // Send email asynchronously (non-blocking)
+        // Delivery failures are propagated and roll back the new OTP record.
         emailService.sendOtpEmail(normalizedEmail, otp);
 
-        log.info("OTP generated and email dispatch initiated for {}", normalizedEmail);
+        log.info("OTP generated and dispatched");
+        return new OtpSendResponse(
+                "OTP sent",
+                OTP_EXPIRY_SECONDS,
+                COOLDOWN_SECONDS
+        );
     }
 
     /**
