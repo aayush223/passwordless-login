@@ -38,7 +38,7 @@ public class EmailService {
             mailSender.send(message);
             log.info("OTP email accepted by the configured mail server");
         } catch (MailException e) {
-            log.error("OTP email delivery failed", e);
+            log.warn("OTP email delivery failed: {}", e.getClass().getSimpleName());
             throw new EmailDeliveryException("Unable to send the OTP email. Please try again shortly.");
         }
     }

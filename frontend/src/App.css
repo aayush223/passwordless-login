@@ -95,6 +95,14 @@
   color: var(--text-secondary);
 }
 
+.tab-button:focus-visible,
+.resend-link:focus-visible,
+.back-link:focus-visible,
+.logout-btn:focus-visible {
+  outline: 3px solid var(--primary-blue-glow);
+  outline-offset: 3px;
+}
+
 .tab-button.active {
   color: var(--primary-blue);
 }
@@ -455,4 +463,15 @@
 .logout-btn:hover {
   background: var(--error-red);
   color: white;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
+  }
 }

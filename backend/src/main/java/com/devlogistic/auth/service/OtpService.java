@@ -136,7 +136,7 @@ public class OtpService {
         // Delete the OTP record to prevent reuse
         otpRepository.delete(verification);
 
-        log.info("OTP verified successfully for {}. User ID: {}", normalizedEmail, user.getId());
+        log.info("OTP verified successfully");
 
         return new AuthResponse(token, user.getEmail(), "Login successful");
     }

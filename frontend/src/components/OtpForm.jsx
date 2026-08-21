@@ -130,17 +130,22 @@ export default function OtpForm({
   return (
     <form onSubmit={handleSubmit} id="otp-form">
       {message && (
-        <div className={`message ${message.type}`} id="otp-message">
+        <div
+          className={`message ${message.type}`}
+          id="otp-message"
+          role={message.type === 'error' ? 'alert' : 'status'}
+          aria-live={message.type === 'error' ? 'assertive' : 'polite'}
+        >
           {message.text}
         </div>
       )}
 
-      <div className="message info" style={{ marginBottom: 20 }}>
+      <div className="message info" id="otp-instructions" style={{ marginBottom: 20 }}>
         Enter the 6-digit code sent to <strong>{email}</strong>
       </div>
 
       {/* Timer */}
-      <div className="timer-bar" id="timer-bar">
+      <div className="timer-bar" id="timer-bar" aria-live="off">
         <span>Time remaining:</span>
         <span className={`timer-value ${isExpiring ? 'expiring' : ''}`} id="timer-value">
           {secondsLeft > 0 ? `${secondsLeft}s` : 'Expired'}
@@ -155,7 +160,13 @@ export default function OtpForm({
       </div>
 
       {/* OTP Digit Inputs */}
-      <div className="otp-input-group" id="otp-input-group" onPaste={handlePaste}>
+      <div
+        className="otp-input-group"
+        id="otp-input-group"
+        onPaste={handlePaste}
+        role="group"
+        aria-label="Six-digit verification code"
+      >
         {otpDigits.map((digit, index) => (
           <input
             key={index}
@@ -170,6 +181,9 @@ export default function OtpForm({
             onKeyDown={(e) => handleKeyDown(index, e)}
             disabled={loading}
             autoComplete="one-time-code"
+            aria-label={`Verification code digit ${index + 1} of ${OTP_LENGTH}`}
+            aria-invalid={message?.type === 'error'}
+            aria-describedby={message ? 'otp-message' : 'otp-instructions'}
           />
         ))}
       </div>

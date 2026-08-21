@@ -19,6 +19,22 @@ export default function LoginPage({ onLoginSuccess }) {
     setStep('email');
   };
 
+  const selectTab = (tab) => {
+    setActiveTab(tab);
+    if (tab === 'otp') {
+      setStep('email');
+    }
+  };
+
+  const handleTabKeyDown = (event) => {
+    if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
+
+    event.preventDefault();
+    const nextTab = event.key === 'ArrowLeft' || event.key === 'Home' ? 'otp' : 'org';
+    selectTab(nextTab);
+    requestAnimationFrame(() => document.getElementById(`tab-${nextTab}`)?.focus());
+  };
+
   return (
     <div className="login-card" id="login-card">
       {/* Logo */}
@@ -31,19 +47,31 @@ export default function LoginPage({ onLoginSuccess }) {
       </p>
 
       {/* Tab Bar */}
-      <div className="tab-bar" id="tab-bar">
+      <div className="tab-bar" id="tab-bar" role="tablist" aria-label="Sign-in method">
         <button
           id="tab-otp"
+          type="button"
+          role="tab"
           className={`tab-button ${activeTab === 'otp' ? 'active' : ''}`}
-          onClick={() => { setActiveTab('otp'); setStep('email'); }}
+          aria-selected={activeTab === 'otp'}
+          aria-controls="panel-otp"
+          tabIndex={activeTab === 'otp' ? 0 : -1}
+          onClick={() => selectTab('otp')}
+          onKeyDown={handleTabKeyDown}
         >
           <span className="tab-icon">🔐</span>
           Passwordless OTP
         </button>
         <button
           id="tab-org"
+          type="button"
+          role="tab"
           className={`tab-button ${activeTab === 'org' ? 'active' : ''}`}
-          onClick={() => setActiveTab('org')}
+          aria-selected={activeTab === 'org'}
+          aria-controls="panel-org"
+          tabIndex={activeTab === 'org' ? 0 : -1}
+          onClick={() => selectTab('org')}
+          onKeyDown={handleTabKeyDown}
         >
           <span className="tab-icon">🏢</span>
           Org & BU Login
@@ -52,19 +80,23 @@ export default function LoginPage({ onLoginSuccess }) {
 
       {/* Tab Content */}
       {activeTab === 'otp' ? (
-        step === 'email' ? (
-          <EmailForm onOtpSent={handleOtpSent} />
-        ) : (
-          <OtpForm
-            email={email}
-            expiresInSeconds={otpTiming?.expiresInSeconds}
-            resendAvailableInSeconds={otpTiming?.resendAvailableInSeconds}
-            onVerified={onLoginSuccess}
-            onBack={handleBack}
-          />
-        )
+        <section id="panel-otp" role="tabpanel" aria-labelledby="tab-otp">
+          {step === 'email' ? (
+            <EmailForm onOtpSent={handleOtpSent} />
+          ) : (
+            <OtpForm
+              email={email}
+              expiresInSeconds={otpTiming?.expiresInSeconds}
+              resendAvailableInSeconds={otpTiming?.resendAvailableInSeconds}
+              onVerified={onLoginSuccess}
+              onBack={handleBack}
+            />
+          )}
+        </section>
       ) : (
-        <OrgBuLogin />
+        <section id="panel-org" role="tabpanel" aria-labelledby="tab-org">
+          <OrgBuLogin />
+        </section>
       )}
     </div>
   );

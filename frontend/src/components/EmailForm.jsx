@@ -34,7 +34,12 @@ export default function EmailForm({ onOtpSent }) {
   return (
     <form onSubmit={handleSubmit} id="email-form">
       {message && (
-        <div className={`message ${message.type}`} id="email-message">
+        <div
+          className={`message ${message.type}`}
+          id="email-message"
+          role={message.type === 'error' ? 'alert' : 'status'}
+          aria-live={message.type === 'error' ? 'assertive' : 'polite'}
+        >
           {message.text}
         </div>
       )}
@@ -53,6 +58,8 @@ export default function EmailForm({ onOtpSent }) {
           disabled={loading}
           autoFocus
           autoComplete="email"
+          aria-invalid={message?.type === 'error'}
+          aria-describedby={message ? 'email-message' : undefined}
         />
       </div>
 

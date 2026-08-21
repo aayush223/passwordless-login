@@ -14,15 +14,19 @@ public class RateLimitService {
 
     private final ConcurrentHashMap<String, RateLimitWindow> emailLimits = new ConcurrentHashMap<>();
     private final ConcurrentHashMap<String, RateLimitWindow> ipLimits = new ConcurrentHashMap<>();
+    private final long windowSeconds;
+    private final int maxRequestsPerEmail;
+    private final int maxRequestsPerIp;
 
-    @Value("${app.rate-limit.window-seconds:600}")
-    private long windowSeconds;
-
-    @Value("${app.rate-limit.max-requests-per-email:5}")
-    private int maxRequestsPerEmail;
-
-    @Value("${app.rate-limit.max-requests-per-ip:20}")
-    private int maxRequestsPerIp;
+    public RateLimitService(
+            @Value("${app.rate-limit.window-seconds:600}") long windowSeconds,
+            @Value("${app.rate-limit.max-requests-per-email:5}") int maxRequestsPerEmail,
+            @Value("${app.rate-limit.max-requests-per-ip:20}") int maxRequestsPerIp
+    ) {
+        this.windowSeconds = windowSeconds;
+        this.maxRequestsPerEmail = maxRequestsPerEmail;
+        this.maxRequestsPerIp = maxRequestsPerIp;
+    }
 
     public void checkOtpRequest(String email, String clientIp) {
         enforce(ipLimits, clientIp, maxRequestsPerIp, "Too many OTP requests from this network.");
